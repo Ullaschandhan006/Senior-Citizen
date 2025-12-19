@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Register | Senior Assistant</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #0d1b2a, #1b263b, #415a77);
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+    }
+
+    .register-wrapper {
+      width: 380px;
+      background: rgba(255, 255, 255, 0.07);
+      padding: 40px;
+      border-radius: 18px;
+      backdrop-filter: blur(15px);
+      box-shadow: 0 8px 40px rgba(0,0,0,0.4);
+      animation: fadeIn 0.8s ease;
+      border: 1px solid rgba(255,255,255,0.15);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    h1 {
+      text-align: center;
+      font-weight: 600;
+      margin-bottom: 10px;
+      letter-spacing: 0.5px;
+    }
+
+    .muted {
+      text-align: center;
+      font-size: 14px;
+      opacity: 0.8;
+      margin-bottom: 25px;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 5px;
+      font-size: 14px;
+      opacity: 0.9;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      font-size: 16px;
+      outline: none;
+      transition: background 0.3s;
+    }
+
+    input::placeholder {
+      color: rgba(255, 255, 255, 0.6);
+    }
+
+    input:focus {
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      background: #80ffdb;
+      color: #0d1b2a;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+
+    .btn:hover {
+      background: #70e6c7;
+    }
+
+    .links {
+      text-align: center;
+      margin-top: 20px;
+    }
+
+    .links a {
+      color: #80ffdb;
+      text-decoration: none;
+      font-size: 14px;
+    }
+
+    .links a:hover {
+      text-decoration: underline;
+    }
+
+    #registerMsg {
+      text-align: center;
+      margin-bottom: 15px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="register-wrapper">
+    <h1>Register</h1>
+    <div class="muted">Create your account</div>
+
+    <div id="registerMsg"></div>
+
+    <form id="registerForm">
+      <div class="form-group">
+        <label for="username">Username</label>
+        <input id="username" type="text" placeholder="Enter username" required />
+      </div>
+
+      <div class="form-group">
+        <label for="age">Age</label>
+        <input id="age" type="number" placeholder="Enter age" min="1" required />
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input id="password" type="password" placeholder="Enter password" required />
+      </div>
+
+      <button type="submit" class="btn">Register</button>
+    </form>
+
+    <div class="links">
+      <a href="login.html">Already have an account? Login</a>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('registerForm');
+    const msg = document.getElementById('registerMsg');
+
+    form.addEventListener('submit', async function(e){
+      e.preventDefault();
+      const username = form.username.value.trim();
+      const age = parseInt(form.age.value);
+      const password = form.password.value.trim();
+
+      if(!username || !age || !password){
+        msg.textContent = "Please fill all fields";
+        msg.style.color = "#ff4d6d";
+        return;
+      }
+
+      msg.textContent = "Registering...";
+      msg.style.color = "#eee";
+
+      try {
+        const response = await fetch('http://localhost:5000/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, age, password })
+        });
+        const data = await response.json();
+        if (response.ok) {
+          msg.textContent = "Registration Successful";
+          msg.style.color = "#80ffdb";
+          setTimeout(() => {
+            window.location.href = "login.html";
+          }, 900);
+        } else {
+          msg.textContent = data.error;
+          msg.style.color = "#ff4d6d";
+        }
+      } catch (err) {
+        msg.textContent = "Network error";
+        msg.style.color = "#ff4d6d";
+      }
+    });
+  </script>
+</body>
+</html>

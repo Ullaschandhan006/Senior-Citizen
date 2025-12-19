@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Login | Senior Assistant</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #0d1b2a, #1b263b, #415a77);
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+    }
+
+    .login-wrapper {
+      width: 380px;
+      background: rgba(255, 255, 255, 0.07);
+      padding: 40px;
+      border-radius: 18px;
+      backdrop-filter: blur(15px);
+      box-shadow: 0 8px 40px rgba(0,0,0,0.4);
+      animation: fadeIn 0.8s ease;
+      border: 1px solid rgba(255,255,255,0.15);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    h1 {
+      text-align: center;
+      font-weight: 600;
+      margin-bottom: 10px;
+      letter-spacing: 0.5px;
+    }
+
+    .muted {
+      text-align: center;
+      font-size: 14px;
+      opacity: 0.8;
+      margin-bottom: 25px;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    label {
+      font-size: 14px;
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 8px;
+      border: none;
+      background: rgba(255,255,255,0.15);
+      color: #fff;
+      font-size: 15px;
+    }
+
+    input::placeholder {
+      color: #ddd;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 12px;
+      margin-top: 10px;
+      background: #00b4d8;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.25s;
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: #0096c7;
+    }
+
+    .role-select {
+      display: flex;
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    .role-select label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      opacity: 0.85;
+    }
+
+    .role-select input {
+      width: auto;
+      transform: scale(1.2);
+    }
+
+    .alt-links {
+      text-align: center;
+      margin-top: 20px;
+      opacity: 0.8;
+      font-size: 14px;
+    }
+
+    a {
+      color: #00e5ff;
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    /* Added enhanced glass effect & subtle floating animation */
+    .login-wrapper {
+      animation: floatUp 1.2s ease, glassGlow 6s infinite ease-in-out;
+    }
+
+    @keyframes floatUp {
+      from { opacity: 0; transform: translateY(35px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes glassGlow {
+      0% { box-shadow: 0 0 18px rgba(255,255,255,0.08); }
+      50% { box-shadow: 0 0 28px rgba(255,255,255,0.16); }
+      100% { box-shadow: 0 0 18px rgba(255,255,255,0.08); }
+    }
+
+    input, .btn-primary {
+      transition: 0.3s ease;
+      backdrop-filter: blur(12px);
+    }
+
+    input:focus {
+      background: rgba(255,255,255,0.22);
+      transform: scale(1.02);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-3px) scale(1.03);
+      box-shadow: 0 7px 20px rgba(0, 180, 216, 0.35);
+    }
+
+    /* Animated gradient background */
+    @keyframes bgMove {
+      0% { background-position: 0 0; }
+      50% { background-position: 100% 100%; }
+      100% { background-position: 0 0; }
+    }
+
+    body {
+      background: linear-gradient(135deg, #0d1b2a, #1b263b, #415a77, #778da9);
+      background-size: 300% 300%;
+      animation: bgMove 12s ease infinite;
+    }
+</style>
+</head>
+<body>
+
+  <div class="login-wrapper">
+    <h1>Welcome Back</h1>
+    <p class="muted">Sign in to continue</p>
+
+    <form id="loginForm">
+      <div class="role-select">
+        <label><input type="radio" name="role" value="senior" checked /> Senior</label>
+        <label><input type="radio" name="role" value="caregiver" /> Caregiver</label>
+      </div>
+
+      <div class="form-group">
+        <label for="username">Username</label>
+        <input type="text" id="username" placeholder="Enter username" required />
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" placeholder="Enter password" required />
+      </div>
+
+      <button class="btn-primary" type="submit">Login</button>
+      <p id="loginMsg" style="text-align:center; font-size:14px; margin-top:10px;"></p>
+    </form>
+
+    <div class="alt-links">
+      <p>Don’t have an account? <a href="register.html">Create Account</a></p>
+      <a href="#">Forgot password?</a>
+    </div>
+    
+    <div class="glow-ring"></div>
+</div>
+
+  <script>
+    const form = document.getElementById('loginForm');
+    const msg = document.getElementById('loginMsg');
+
+    form.addEventListener('submit', async function(e){
+      e.preventDefault();
+      const username = form.username.value.trim();
+      const password = form.password.value.trim();
+
+      if(!username || !password){
+        msg.textContent = "Please fill all fields";
+        msg.style.color = "#ff4d6d";
+        return;
+      }
+
+      msg.textContent = "Authenticating...";
+      msg.style.color = "#eee";
+
+      try {
+        const response = await fetch('http://localhost:5000/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+        const data = await response.json();
+        if (response.ok) {
+          msg.textContent = "Login Successful";
+          msg.style.color = "#80ffdb";
+          localStorage.setItem('token', data.token);
+          localStorage.setItem('user', JSON.stringify(data.user));
+          setTimeout(() => {
+            window.location.href = "dashboard.html";
+          }, 900);
+        } else {
+          msg.textContent = data.error;
+          msg.style.color = "#ff4d6d";
+        }
+      } catch (err) {
+        msg.textContent = "Network error";
+        msg.style.color = "#ff4d6d";
+      }
+    });
+  </script>
+
+</body>
+</html>

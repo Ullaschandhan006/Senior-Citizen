@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Reminders | Senior Assistant</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root{--accent:#0077b6;--glass:rgba(255,255,255,0.65);--muted:#527188}
+    body{font-family:Inter,system-ui,Arial;margin:0;background:linear-gradient(135deg,#eef6ff,#ffffff);color:#0f2b4d;padding:28px}
+    .container{max-width:1100px;margin:0 auto}
+    h1{font-size:28px;margin:6px 0}
+    .top-row{display:flex;gap:16px;align-items:center;justify-content:space-between}
+    .card{background:var(--glass);backdrop-filter:blur(12px);border-radius:14px;padding:18px;border:1px solid rgba(15,43,77,0.06);box-shadow:0 8px 30px rgba(15,43,77,0.06)}
+    .form-grid{display:grid;grid-template-columns:1fr 160px 120px;gap:12px;align-items:end}
+    label{font-size:13px;color:var(--muted)}
+    input,select,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(15,43,77,0.08);font-size:15px}
+    .btn{padding:10px 14px;border-radius:10px;border:none;cursor:pointer;font-weight:600}
+    .btn-accent{background:var(--accent);color:#fff}
+    .btn-ghost{background:transparent;border:1px solid rgba(15,43,77,0.08)}
+    .list{margin-top:18px;display:grid;gap:12px}
+    .reminder-item{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px;border-radius:10px;background:rgba(240,248,255,0.9);border:1px solid rgba(7,70,110,0.03)}
+    .meta{font-size:13px;color:var(--muted)}
+    .pill{padding:6px 8px;border-radius:8px;font-weight:600}
+    .pill-due{background:#ffe9e9;color:#c83b3b}
+    .small{font-size:13px}
+    .controls{display:flex;gap:8px}
+    .empty{opacity:0.7;padding:30px;text-align:center}
+    /* modal */
+    .modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,20,30,0.45);visibility:hidden;opacity:0;transition:0.18s}
+    .modal.show{visibility:visible;opacity:1}
+    .modal-card{width:520px;background:var(--glass);padding:20px;border-radius:12px;border:1px solid rgba(15,43,77,0.06);backdrop-filter:blur(12px)}
+    @media(max-width:720px){.form-grid{grid-template-columns:1fr;}.modal-card{width:92vw}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="top-row">
+      <div>
+        <h1>Medication Reminders</h1>
+        <div class="meta">Add medicines, set time, choose repeat, and get a browser notification 5 minutes before the scheduled time (permission required).</div>
+      </div>
+      <div>
+        <button id="askNotify" class="btn btn-ghost">Enable Notifications</button>
+      </div>
+    </div>
+
+    <div style="height:18px"></div>
+
+    <div class="card">
+      <form id="remForm" class="form-grid" autocomplete="off">
+        <div>
+          <label for="name">Medicine name</label>
+          <input id="name" placeholder="e.g. Metformin 500mg" required />
+        </div>
+        <div>
+          <label for="time">Time</label>
+          <input id="time" type="datetime-local" required />
+        </div>
+        <div>
+          <label for="repeat">Repeat</label>
+          <select id="repeat"><option value="none">No repeat</option><option value="daily">Daily</option><option value="weekly">Weekly</option></select>
+        </div>
+        <div style="grid-column:1/-1">
+          <label for="notes">Notes (optional)</label>
+          <textarea id="notes" rows="2" placeholder="e.g. After food, take with water"></textarea>
+        </div>
+
+        <div style="grid-column:1/-1;display:flex;gap:10px;justify-content:flex-end">
+          <button type="reset" class="btn btn-ghost">Reset</button>
+          <button type="submit" class="btn btn-accent">Add Reminder</button>
+        </div>
+      </form>
+
+      <div class="list" id="list"></div>
+    </div>
+
+    <div id="empty" class="empty" style="display:none">No reminders yet. Add one above.</div>
+  </div>
+
+  <!-- Edit Modal -->
+  <div id="modal" class="modal" role="dialog" aria-hidden="true">
+    <div class="modal-card">
+      <h3>Edit Reminder</h3>
+      <form id="editForm" style="display:grid;gap:10px;margin-top:10px">
+        <input id="e_name" required />
+        <input id="e_time" type="datetime-local" required />
+        <select id="e_repeat"><option value="none">No repeat</option><option value="daily">Daily</option><option value="weekly">Weekly</option></select>
+        <textarea id="e_notes" rows="2"></textarea>
+        <div style="display:flex;gap:8px;justify-content:flex-end">
+          <button type="button" id="e_cancel" class="btn btn-ghost">Cancel</button>
+          <button type="submit" class="btn btn-accent">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const token = localStorage.getItem('token');
+    if (!token) window.location.href = 'login.html';
+
+    let reminders = [];
+    const list = document.getElementById('list');
+    const empty = document.getElementById('empty');
+    const modal = document.getElementById('modal');
+    let editId = null;
+
+    async function fetchReminders() {
+      try {
+        const response = await fetch('http://localhost:5000/api/reminders', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        reminders = await response.json();
+        render();
+      } catch (err) {
+        console.error('Error fetching reminders:', err);
+      }
+    }
+
+    function render(){
+      list.innerHTML = '';
+      if(!reminders.length){ empty.style.display = 'block'; return; } else empty.style.display='none';
+      reminders.sort((a,b)=> new Date(a.reminderTime)-new Date(b.reminderTime));
+      reminders.forEach(r=>{
+        const el = document.createElement('div'); el.className='reminder-item';
+        const left = document.createElement('div');
+        left.innerHTML = `<div style="font-weight:600">${escapeHTML(r.title)}</div><div class='meta'>${formatDate(r.reminderTime)} · ${r.recurring ? r.interval : 'One-time'}</div><div class='small'>${escapeHTML(r.description||'')}</div>`;
+        const right = document.createElement('div'); right.className='controls';
+        const due = document.createElement('div');
+        const dueMs = new Date(r.reminderTime).getTime();
+        const now = Date.now();
+        if(dueMs - now <= 0){ due.innerHTML = `<span class='pill pill-due'>Due</span>` } else { due.innerHTML = `<span class='pill'>${timeUntil(dueMs)}</span>` }
+        const edit = document.createElement('button'); edit.className='btn btn-ghost'; edit.textContent='Edit'; edit.onclick=()=> openEdit(r._id);
+        const del = document.createElement('button'); del.className='btn'; del.textContent='Delete'; del.style.background='#ff6b6b'; del.style.color='#fff'; del.onclick=()=> { if(confirm('Delete reminder?')) deleteReminder(r._id); };
+        right.appendChild(due); right.appendChild(edit); right.appendChild(del);
+        el.appendChild(left); el.appendChild(right);
+        list.appendChild(el);
+      })
+    }
+
+    function formatDate(d){ const dt=new Date(d); return dt.toLocaleString(); }
+    function timeUntil(ms){ const s=Math.max(0,Math.floor((ms-Date.now())/1000)); if(s<60) return s+'s'; const m=Math.floor(s/60); if(m<60) return m+'m'; const h=Math.floor(m/60); return h+'h'; }
+    function escapeHTML(s){ return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+
+    document.getElementById('remForm').addEventListener('submit', async e=>{
+      e.preventDefault();
+      const title = document.getElementById('name').value.trim();
+      const reminderTime = document.getElementById('time').value;
+      const recurring = document.getElementById('repeat').value !== 'none';
+      const interval = document.getElementById('repeat').value;
+      const description = document.getElementById('notes').value.trim();
+      if(!title||!reminderTime){ alert('Please fill required fields'); return; }
+      try {
+        await fetch('http://localhost:5000/api/reminders', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ title, reminderTime, recurring, interval: recurring ? interval : undefined, description })
+        });
+        e.target.reset();
+        fetchReminders();
+      } catch (err) {
+        console.error('Error adding reminder:', err);
+      }
+    });
+
+    // Edit
+    function openEdit(id){ editId=id; const r=reminders.find(x=>x._id===id); if(!r) return; document.getElementById('e_name').value=r.title; document.getElementById('e_time').value=new Date(r.reminderTime).toISOString().slice(0,16); document.getElementById('e_repeat').value=r.recurring ? r.interval : 'none'; document.getElementById('e_notes').value=r.description||''; modal.classList.add('show'); modal.setAttribute('aria-hidden','false'); }
+    document.getElementById('e_cancel').onclick=()=>{ modal.classList.remove('show'); modal.setAttribute('aria-hidden','true'); }
+    document.getElementById('editForm').addEventListener('submit', async e=>{ e.preventDefault(); const r=reminders.find(x=>x._id===editId); if(!r) return; const title=document.getElementById('e_name').value.trim(); const reminderTime=document.getElementById('e_time').value; const repeat=document.getElementById('e_repeat').value; const description=document.getElementById('e_notes').value.trim(); const recurring = repeat !== 'none'; const interval = recurring ? repeat : undefined; try { await fetch(`http://localhost:5000/api/reminders/${editId}`, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` }, body: JSON.stringify({ title, reminderTime, recurring, interval, description }) }); modal.classList.remove('show'); modal.setAttribute('aria-hidden','true'); fetchReminders(); } catch (err) { console.error('Error updating reminder:', err); } });
+
+    async function deleteReminder(id) {
+      try {
+        await fetch(`http://localhost:5000/api/reminders/${id}`, {
+          method: 'DELETE',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        fetchReminders();
+      } catch (err) {
+        console.error('Error deleting reminder:', err);
+      }
+    }
+
+    // Notification logic: checks every 30s for upcoming reminders
+    let notifyPermission = Notification && Notification.permission === 'granted';
+    document.getElementById('askNotify').addEventListener('click', async()=>{ if(!('Notification' in window)){ alert('Notifications not supported'); return;} const p = await Notification.requestPermission(); notifyPermission = p==='granted'; alert('Permission: '+p); });
+
+    function checkReminders(){ const now=Date.now(); reminders.forEach(r=>{
+      const t = new Date(r.reminderTime).getTime();
+      // compute next occurrence depending on repeat
+      let next = t;
+      if(r.recurring && r.interval==='daily'){ while(next < now - 60000) next += 24*3600*1000; }
+      if(r.recurring && r.interval==='weekly'){ while(next < now - 60000) next += 7*24*3600*1000; }
+      const diff = next - now;
+      // notify if within 5 minutes and not notified for this occurrence
+      if(diff <= 5*60*1000 && diff >= 0){ sendNotification(r, next); }
+    }) }
+
+    function sendNotification(r,next){ if(notifyPermission){ const title = 'Reminder: '+r.title; const body = `Due at ${new Date(next).toLocaleTimeString()} (${r.recurring ? r.interval : 'one-time'})\n${r.description||''}`; const n=new Notification(title,{body,icon:''}); n.onclick=()=>window.focus(); } else { console.log('Notify:',r.title); }
+    }
+
+    // initial render & interval
+    fetchReminders(); checkReminders(); setInterval(checkReminders,30*1000);
+
+    // load
+    window.addEventListener('focus', () => fetchReminders());
+  </script>
+</body>
+</html>

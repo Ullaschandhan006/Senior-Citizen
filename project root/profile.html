@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Profile | Senior Assistant</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body{font-family:Inter;margin:0;background:linear-gradient(135deg,#eef6ff,#ffffff);color:#0f2b4d;padding:28px}
+    .container{max-width:900px;margin:0 auto}
+    .card{background:rgba(255,255,255,0.85);backdrop-filter:blur(12px);padding:20px;border-radius:14px;border:1px solid rgba(15,43,77,0.06)}
+    h1{font-size:26px;margin-bottom:6px}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    label{font-size:13px;color:#527188}
+    input,textarea,select{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(15,43,77,0.08)}
+    .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+    .btn{padding:10px 12px;border-radius:10px;border:none;cursor:pointer}
+    .btn-primary{background:#0077b6;color:#fff;font-weight:600}
+    .profile-meta{display:flex;gap:12px;align-items:center}
+    .avatar{width:88px;height:88px;border-radius:12px;background:linear-gradient(135deg,#dff3ff,#ffffff);display:flex;align-items:center;justify-content:center;font-weight:700}
+    .small{font-size:13px;color:#527188}
+    @media(max-width:740px){.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Profile</h1>
+    <div class="card">
+      <div class="profile-meta">
+        <div class="avatar" id="avatar">U</div>
+        <div style="flex:1">
+          <div style="display:flex;gap:12px;align-items:center;justify-content:space-between"><div><strong id="pname">Your name</strong><div class="small" id="page">Age: —</div></div><div><button id="editBtn" class="btn">Edit</button></div></div>
+        </div>
+      </div>
+
+      <div style="height:12px"></div>
+
+      <form id="profileForm">
+        <div class="grid">
+          <div>
+            <label for="name">Full name</label>
+            <input id="name" required />
+          </div>
+          <div>
+            <label for="age">Age</label>
+            <input id="age" type="number" min="1" />
+          </div>
+          <div>
+            <label for="blood">Blood Group</label>
+            <select id="blood"><option value="">Select</option><option>A+">A+</option><option>A-">A-</option><option>B+">B+</option><option>B-">B-</option><option>O+">O+</option><option>O-">O-</option><option>AB+">AB+</option><option>AB-">AB-</option></select>
+          </div>
+          <div>
+            <label for="allergies">Allergies (comma separated)</label>
+            <input id="allergies" />
+          </div>
+          <div style="grid-column:1/-1">
+            <label for="notes">Medical notes / conditions</label>
+            <textarea id="notes" rows="3"></textarea>
+          </div>
+        </div>
+
+        <div style="height:12px"></div>
+
+        <h3>Emergency Contacts</h3>
+        <div class="grid" id="contactsGrid">
+          <!-- contact rows injected here -->
+        </div>
+
+        <div style="height:8px"></div>
+        <div class="actions">
+          <button type="button" id="addContact" class="btn">Add contact</button>
+          <button type="submit" class="btn btn-primary">Save Profile</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const KEY='sci-profile'; let profile = JSON.parse(localStorage.getItem(KEY)||'{}');
+    const form=document.getElementById('profileForm'); const pname=document.getElementById('pname'); const pageEl=document.getElementById('page'); const avatar=document.getElementById('avatar'); const contactsGrid=document.getElementById('contactsGrid');
+
+    function render(){ document.getElementById('name').value = profile.name||''; document.getElementById('age').value = profile.age||''; document.getElementById('blood').value = profile.blood||''; document.getElementById('allergies').value = (profile.allergies||[]).join(', '); document.getElementById('notes').value = profile.notes||''; pname.textContent = profile.name||'Your name'; pageEl.textContent = 'Age: '+(profile.age||'—'); avatar.textContent = (profile.name?profile.name.charAt(0).toUpperCase():'U'); // contacts
+      contactsGrid.innerHTML=''; (profile.contacts||[]).forEach((c,idx)=>{ const r=document.createElement('div'); r.innerHTML = `<div><label>Name</label><input data-idx='${idx}' data-field='name' value='${escapeHTML(c.name||'')}'/></div><div><label>Phone</label><input data-idx='${idx}' data-field='phone' value='${escapeHTML(c.phone||'')}'/></div>`; contactsGrid.appendChild(r); }); }
+
+    function escapeHTML(s){ return String(s||'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+
+    document.getElementById('addContact').addEventListener('click', ()=>{ profile.contacts = profile.contacts||[]; profile.contacts.push({name:'',phone:''}); render(); });
+
+    contactsGrid.addEventListener('input', e=>{ const el=e.target; const idx=el.dataset.idx; const field=el.dataset.field; if(idx===undefined) return; profile.contacts[idx][field]=el.value; });
+
+    form.addEventListener('submit', e=>{ e.preventDefault(); profile.name = document.getElementById('name').value.trim(); profile.age = Number(document.getElementById('age').value)||''; profile.blood = document.getElementById('blood').value; profile.allergies = document.getElementById('allergies').value.split(',').map(s=>s.trim()).filter(Boolean); profile.notes = document.getElementById('notes').value.trim(); localStorage.setItem(KEY, JSON.stringify(profile)); alert('Profile saved'); render(); });
+
+    document.getElementById('editBtn').addEventListener('click', ()=>{ window.scrollTo({top:0,behavior:'smooth'}); document.getElementById('name').focus(); });
+
+    render();
+  </script>
+</body>
+</html>

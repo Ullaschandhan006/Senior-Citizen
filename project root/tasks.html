@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Tasks | Senior Assistant</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root{--accent:#0077b6}
+    body{font-family:Inter,system-ui;margin:0;background:linear-gradient(135deg,#eef6ff,#ffffff);color:#0f2b4d;padding:28px}
+    .container{max-width:1000px;margin:0 auto}
+    h1{font-size:28px;margin-bottom:6px}
+    .card{background:rgba(255,255,255,0.75);backdrop-filter:blur(12px);padding:18px;border-radius:12px;border:1px solid rgba(15,43,77,0.06)}
+    .add-row{display:flex;gap:8px;margin-bottom:12px}
+    input,select{padding:10px;border-radius:8px;border:1px solid rgba(15,43,77,0.08);font-size:15px}
+    .btn{padding:10px 12px;border-radius:10px;border:none;cursor:pointer}
+    .btn-accent{background:var(--accent);color:#fff;font-weight:600}
+    .task-list{display:grid;gap:10px}
+    .task{display:flex;align-items:center;justify-content:space-between;padding:10px;border-radius:10px;background:#fff;border:1px solid rgba(0,0,0,0.04)}
+    .left{display:flex;align-items:center;gap:12px}
+    .checkbox{width:20px;height:20px;border-radius:6px;border:1px solid rgba(15,43,77,0.08);display:inline-block}
+    .title{font-weight:600}
+    .done{text-decoration:line-through;opacity:0.6}
+    .small{font-size:13px;color:#527188}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Daily Tasks</h1>
+    <div class="card">
+      <div class="add-row">
+        <input id="taskInput" placeholder="Add a new task (eg. Doctor appointment at 10 AM)" />
+        <select id="priority"><option value="normal">Normal</option><option value="high">High</option></select>
+        <button id="addBtn" class="btn btn-accent">Add</button>
+      </div>
+      <div class="task-list" id="tasks"></div>
+      <div id="noTasks" class="small" style="display:none">No tasks yet. Add one above.</div>
+    </div>
+  </div>
+
+  <script>
+    const token = localStorage.getItem('token');
+    if (!token) window.location.href = 'login.html';
+
+    const list = document.getElementById('tasks');
+    const noTasks = document.getElementById('noTasks');
+    let tasks = [];
+
+    async function fetchTasks() {
+      try {
+        const response = await fetch('http://localhost:5000/api/tasks', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        tasks = await response.json();
+        render();
+      } catch (err) {
+        console.error('Error fetching tasks:', err);
+      }
+    }
+
+    function render() {
+      list.innerHTML = '';
+      if (!tasks.length) {
+        noTasks.style.display = 'block';
+        return;
+      } else {
+        noTasks.style.display = 'none';
+      }
+      tasks.forEach(t => {
+        const el = document.createElement('div');
+        el.className = 'task';
+        const left = document.createElement('div');
+        left.className = 'left';
+        const chk = document.createElement('input');
+        chk.type = 'checkbox';
+        chk.checked = !!t.completed;
+        chk.onchange = () => updateTask(t._id, { completed: chk.checked });
+        const info = document.createElement('div');
+        info.innerHTML = `<div class='title ${t.completed ? "done" : ""}'>${escapeHTML(t.title)}</div><div class='small'>${t.description || ''}</div>`;
+        left.appendChild(chk);
+        left.appendChild(info);
+        const actions = document.createElement('div');
+        const edit = document.createElement('button');
+        edit.textContent = 'Edit';
+        edit.className = 'btn';
+        edit.style.marginRight = '8px';
+        edit.onclick = () => editTask(t._id);
+        const del = document.createElement('button');
+        del.textContent = 'Delete';
+        del.className = 'btn';
+        del.style.background = '#ff6b6b';
+        del.style.color = '#fff';
+        del.onclick = () => { if (confirm('Delete task?')) deleteTask(t._id); };
+        actions.appendChild(edit);
+        actions.appendChild(del);
+        el.appendChild(left);
+        el.appendChild(actions);
+        list.appendChild(el);
+      });
+    }
+
+    async function addTask() {
+      const v = document.getElementById('taskInput').value.trim();
+      if (!v) return alert('Enter a task');
+      try {
+        const response = await fetch('http://localhost:5000/api/tasks', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ title: v })
+        });
+        if (response.ok) {
+          document.getElementById('taskInput').value = '';
+          fetchTasks();
+        }
+      } catch (err) {
+        console.error('Error adding task:', err);
+      }
+    }
+
+    async function updateTask(id, updates) {
+      try {
+        await fetch(`http://localhost:5000/api/tasks/${id}`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify(updates)
+        });
+        fetchTasks();
+      } catch (err) {
+        console.error('Error updating task:', err);
+      }
+    }
+
+    async function deleteTask(id) {
+      try {
+        await fetch(`http://localhost:5000/api/tasks/${id}`, {
+          method: 'DELETE',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        fetchTasks();
+      } catch (err) {
+        console.error('Error deleting task:', err);
+      }
+    }
+
+    function editTask(id) {
+      const t = tasks.find(x => x._id === id);
+      const val = prompt('Edit task', t.title);
+      if (val !== null) {
+        updateTask(id, { title: val.trim() });
+      }
+    }
+
+    function escapeHTML(s) {
+      return String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+    }
+
+    document.getElementById('addBtn').addEventListener('click', addTask);
+    fetchTasks();
+  </script>
+</body>
+</html>
